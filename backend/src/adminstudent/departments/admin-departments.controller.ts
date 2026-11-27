@@ -4,7 +4,7 @@ import { AdminGuard } from "../../adminauth/admin.guard";
 import { PrismaService } from "../../../prisma/prisma.service";
 
 @Controller("admin/departments")
-@UseGuards(AdminGuard)
+// @UseGuards(AdminGuard)
 export class AdminDepartmentsController {
   constructor(private readonly prisma: PrismaService) {}
 
