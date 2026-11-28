@@ -31,5 +31,9 @@ export class SubjectsController {
             await this.subjectsService.updateSubject(id,dto);
         }
 
+    @Post('subjects/bulk')
+    async addSubjectBulk(){
+        
+    }
  }
 

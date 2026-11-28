@@ -114,4 +114,9 @@ async updateSubject(id:number,dto:UpdateSubjectDTO){
     data : subject
   }
 }
+  async addSubjectbulk(){
+
+  }
 }
+
+
