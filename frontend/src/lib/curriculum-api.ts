@@ -1,3 +1,4 @@
+import { clearAdminSession } from "@/lib/admin-session";
 import type {
   Curriculum,
   CurriculumDetail,
@@ -15,6 +16,18 @@ export class CurriculumApiError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "CurriculumApiError";
+  }
+}
+
+// Thrown when some rows of a bulk request are invalid.
+// `rowErrors` maps the zero-based row position to its message, e.g. { "0": "Code already exists." }
+export class BulkSubjectError extends CurriculumApiError {
+  rowErrors: Record<string, string>;
+
+  constructor(message: string, rowErrors: Record<string, string>) {
+    super(message);
+    this.name = "BulkSubjectError";
+    this.rowErrors = rowErrors;
   }
 }
 
@@ -41,19 +54,33 @@ async function request<T>(
 
   const token = getToken();
 
-  const response = await fetch(
-    `${API_URL.replace(/\/$/, "")}${endpoint}`,
-    {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token && {
-          Authorization: `Bearer ${token}`,
-        }),
-        ...options.headers,
-      },
-    }
-  );
+  let response: Response;
+  try {
+    response = await fetch(
+      `${API_URL.replace(/\/$/, "")}${endpoint}`,
+      {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token && {
+            Authorization: `Bearer ${token}`,
+          }),
+          ...options.headers,
+        },
+      }
+    );
+  } catch {
+    throw new CurriculumApiError(
+      "Could not reach the server. Check your connection and try again."
+    );
+  }
+
+  // Expired or invalid admin token: end the session and go back to the login page
+  if (response.status === 401) {
+    clearAdminSession();
+    if (typeof window !== "undefined") window.location.assign("/admin/login");
+    throw new CurriculumApiError("Your session has ended. Please sign in again.");
+  }
 
   // Handle empty responses
   if (response.status === 204) {
@@ -63,14 +90,22 @@ async function request<T>(
   const result = await response.json().catch(() => null);
 
   if (!response.ok) {
+    // The error body may be { message, rowErrors } or have the whole object nested inside `message`
+    const payload =
+      result?.message && typeof result.message === "object" && !Array.isArray(result.message)
+        ? result.message
+        : result;
+
+    const raw = payload?.message ?? payload?.error;
     const message =
-      result?.message ||
-      result?.error ||
+      (Array.isArray(raw) ? raw[0] : raw) ||
       "Something went wrong. Please try again.";
 
-    throw new CurriculumApiError(
-      Array.isArray(message) ? message[0] : message
-    );
+    if (payload?.rowErrors && typeof payload.rowErrors === "object") {
+      throw new BulkSubjectError(message, payload.rowErrors);
+    }
+
+    throw new CurriculumApiError(message);
   }
 
   // Support backend responses in { message, data } format
@@ -103,6 +138,15 @@ export const curriculumApi = {
     return request<Subject>("/admin/subjects", {
       method: "POST",
       body: JSON.stringify(input),
+    });
+  },
+
+  // All or nothing: if any row is invalid the backend saves nothing and
+  // answers with 400 { message, rowErrors } (see CURRICULUM-API.md)
+  async createSubjects(inputs: SubjectInput[]): Promise<Subject[]> {
+    return request<Subject[]>("/admin/subjects/bulk", {
+      method: "POST",
+      body: JSON.stringify({ subjects: inputs }),
     });
   },
 
