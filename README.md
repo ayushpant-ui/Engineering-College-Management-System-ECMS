@@ -36,6 +36,20 @@
 | :---: | :---: |
 | <img src="./frontend/public/images/(STUDENT)/DashboardSectionPic.png" alt="ECMS Student Dashboard" width="100%" /> | <img src="./frontend/public/images/(STUDENT)/ProfileSectionPic.png" alt="ECMS Student Profile" width="100%" /> |
 
+## Admin Portal 
+
+| Admin Students |  |
+| :---: | :---: |
+| <img src="./frontend/public/images/(ADMIN)/StudentsSectionPic.png" alt="ECMS Student Dashboard" width="100%" /> | <img src="./frontend/public/images/(ADMIN)/.png" alt=".." width="100%" /> |
+
+| Admin Subjects | Admin AddSubjects|
+| :---: | :---: |
+| <img src="./frontend/public/images/(ADMIN)/SubjectsSectionPic.png" alt="AdminSubjects" width="100%" /> | <img src="./frontend/public/images/(ADMIN)/AddSubjectsSectionPic.png" alt="AdminAddSubjects" width="100%" /> |
+
+| Admin Notices | Admin AddNotices|
+| :---: | :---: |
+| <img src="./frontend/public/images/(ADMIN)/NoticesSectionPic.png" alt="AdminNotices" width="100%" /> | <img src="./frontend/public/images/(ADMIN)/AddNoticesSectionPic.png" alt="AdminAddNotices" width="100%" /> |
+
 ## Overview
 
 ECMS replaces paper-based college processes with a single, centralized platform for students, faculty, administrators and visitors.
