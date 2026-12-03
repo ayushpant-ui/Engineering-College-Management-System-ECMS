@@ -30,6 +30,12 @@
 | :---: | :---: |
 | <img src="./frontend/public/images/(PUBLIC)/NoticesSectionPic.png" alt="ECMS Notices page" width="100%" /> | <img src="./frontend/public/images/(PUBLIC)/DepartmentsSectionPic.png" alt="ECMS Departments page" width="100%" /> |
 
+## Student Portal
+
+| Student Dashboard | Student Profile |
+| :---: | :---: |
+| <img src="./frontend/public/images/(STUDENT)/DashboardSectionPic.png" alt="ECMS Student Dashboard" width="100%" /> | <img src="./frontend/public/images/(STUDENT)/ProfileSectionPic.png" alt="ECMS Student Profile" width="100%" /> |
+
 ## Overview
 
 ECMS replaces paper-based college processes with a single, centralized platform for students, faculty, administrators and visitors.
