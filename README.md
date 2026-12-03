@@ -18,41 +18,17 @@
 
 ## Screenshots
 
-## Home Section
+| Home Section | Login Section |
+| :---: | :---: |
+| <img src="./frontend/public/images/(PUBLIC)/HomeSectionPic.png" alt="ECMS Home page" width="100%" /> | <img src="./frontend/public/images/(PUBLIC)/LoginSectionPic.png" alt="ECMS Login page" width="100%" /> |
 
-| Home |
-| :---: |
-| <img src="./frontend/public/images/HomeSectionPic.png" alt="ECMS Home page" width="100%" /> |
+| Syllabus Section | Gallery Section |
+| :---: | :---: |
+| <img src="./frontend/public/images/(PUBLIC)/SyllabusSectionPic.png" alt="ECMS Syllabus page" width="100%" /> | <img src="./frontend/public/images/(PUBLIC)/GallerySectionPic.png" alt="ECMS Gallery page" width="100%" /> |
 
-## Login Section
-
-| Login |
-| :---: |
-| <img src="./frontend/public/images/LoginSectionPic.png" alt="ECMS Login page" width="100%" /> |
-
-## Syllabus Section
-
-| Syllabus |
-| :---: |
-| <img src="./frontend/public/images/SyllabusSectionPic.png" alt="ECMS Syllabus page" width="100%" /> |
-
-## Gallery Section
-
-| Gallery |
-| :---: |
-| <img src="./frontend/public/images/GallerySectionPic.png" alt="ECMS Gallery page" width="100%" /> |
-
-## Notices Section
-
-| Notices |
-| :---: |
-| <img src="./frontend/public/images/NoticesSectionPic.png" alt="ECMS Notices page" width="100%" /> |
-
-## Departments Section
-
-| Departments |
-| :---: |
-| <img src="./frontend/public/images/DepartmentsSectionPic.png" alt="ECMS Departments page" width="100%" /> |
+| Notices Section | Departments Section |
+| :---: | :---: |
+| <img src="./frontend/public/images/(PUBLIC)/NoticesSectionPic.png" alt="ECMS Notices page" width="100%" /> | <img src="./frontend/public/images/(PUBLIC)/DepartmentsSectionPic.png" alt="ECMS Departments page" width="100%" /> |
 
 ## Overview
 
