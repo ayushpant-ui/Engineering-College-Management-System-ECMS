@@ -285,7 +285,7 @@ export default function StudentDashboard() {
             {!noticeLoading && noticeError && (
               <li className="py-4 text-sm text-red-500">
                 {noticeError}
-              </li>
+              </li> 
             )}
 
             {/* Empty State */}
