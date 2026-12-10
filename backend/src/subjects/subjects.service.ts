@@ -128,6 +128,7 @@ async updateSubject(id:number,dto:UpdateSubjectDTO){
         },
       })),
     });
+    
     return {
       message: 'Subjects created successfully',
       data: result,

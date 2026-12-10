@@ -32,8 +32,8 @@ export class SubjectsController {
         }
 
     @Post('subjects/bulk')
-    async addSubjectBulk(){
-        
+    async addSubjectBulk(@Body() data: CreateSubjectDto[]){
+        return await this.subjectsService.addSubjectbulk(data);
     }
  }
 
