@@ -114,16 +114,25 @@ async updateSubject(id:number,dto:UpdateSubjectDTO){
     data : subject
   }
 }
+
   async addSubjectbulk(subjects: CreateSubjectDto[]) {
     const result = await this.prisma.subject.createMany({
       data: subjects.map((subject) => ({
         code: subject.code,
         name: subject.name,
+
+        components: {
+          create: subject.components.map((type) => ({
+            type,
+          })),
+        },
       })),
     });
     return {
       message: 'Subjects created successfully',
       data: result,
+      components: subjects.map((subject) => subject.components),
+      curriculaCount: 0,
     };
   }
 }
