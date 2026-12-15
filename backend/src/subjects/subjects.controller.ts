@@ -3,6 +3,7 @@ import { CreateSubjectDto } from './dto/create-subject-dto';
 import { SubjectsService } from './subjects.service';
 import {AdminGuard} from '../adminauth/admin.guard'
 import { UpdateSubjectDTO } from './dto/update-subject-dto';
+import { BulkCreateSubjectDto } from './dto/bulk-create-subject.dto';
 
 @UseGuards(AdminGuard)
 @Controller('admin')
@@ -31,9 +32,14 @@ export class SubjectsController {
             await this.subjectsService.updateSubject(id,dto);
         }
 
-    @Post('subjects/bulk')
-    async addSubjectBulk(@Body() data: CreateSubjectDto[]){
-        return await this.subjectsService.addSubjectbulk(data);
-    }
+    // @Post('subjects/bulk')
+    // async addSubjectBulk(@Body() data: CreateSubjectDto[]){
+    //     return await this.subjectsService.addSubjectbulk(data);
+    // }
+
+      @Post('subjects/bulk')
+  bulkCreate(@Body() dto: BulkCreateSubjectDto) {
+    return this.subjectsService.bulkCreate(dto.subjects);
+  }
  }
 
