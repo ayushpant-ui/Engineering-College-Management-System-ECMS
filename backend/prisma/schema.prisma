@@ -7,48 +7,21 @@ datasource db {
 }
 
 // ======================================================
-// CONTACT
+// ENUMS
 // ======================================================
 
-model Contact {
-  id        Int      @id @default(autoincrement())
-  fullName  String
-  email     String
-  subject   String
-  message   String
-  createdAt DateTime @default(now())
+enum AdminRole {
+  SUPER_ADMIN // manages other admins
+  ADMIN // content, students, exams, results
+  ACCOUNTS // fees and payments only
 }
 
-// ======================================================
-// AUTHENTICATION
-// ======================================================
-
-model StudentAccount {
-  id                 Int     @id @default(autoincrement())
-  studentId          Int     @unique
-  passwordHash       String
-  mustChangePassword Boolean @default(true)
-
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+enum StudentStatus {
+  ACTIVE
+  GRADUATED
+  SUSPENDED
+  DROPPED
 }
-
-model Admin {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique
-  passwordHash String
-  fullName     String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  notices Notice[]
-
-  @@map("admins")
-}
-
-// ======================================================
-// NOTICES
-// ======================================================
 
 enum NoticeCategory {
   GENERAL
@@ -57,6 +30,124 @@ enum NoticeCategory {
   ADMISSION
   EVENT
 }
+
+enum ExamType {
+  REGULAR
+  BACKLOG
+}
+
+enum ExamApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SubjectComponentType {
+  THEORY
+  PRACTICAL
+}
+
+enum ResultStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ResultAction {
+  CREATE
+  UPDATE
+  PUBLISH
+  UNPUBLISH
+  RECOGNIZE
+}
+
+// Which grade an audit row refers to
+enum ResultField {
+  FINAL
+  THEORY
+  PRACTICAL
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETE
+  FAILED
+  CANCELED
+  REFUNDED
+  PARTIAL_REFUND
+  REVIEW_REQUIRED
+}
+
+enum PaymentGateway {
+  ESEWA
+  CASH // recorded by the accounts office
+  BANK // bank deposit recorded by the accounts office
+}
+
+// ======================================================
+// CONTACT FORM
+// ======================================================
+
+model Contact {
+  id        Int      @id @default(autoincrement())
+  fullName  String
+  email     String
+  subject   String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+  @@map("contact_messages")
+}
+
+// ======================================================
+// AUTHENTICATION
+// ======================================================
+
+model Admin {
+  id               Int       @id @default(autoincrement())
+  email            String    @unique // always store lower-case
+  passwordHash     String
+  fullName         String?
+  role             AdminRole @default(ADMIN)
+  isActive         Boolean   @default(true)
+  tokenVersion     Int       @default(0) // raise it to invalidate every token already issued
+  lastLoginAt      DateTime?
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  notices              Notice[]
+  reviewedApplications ExamApplication[]
+  recordedPayments     Payment[]
+  resultAudits         ResultAudit[]
+  resultPublications   ResultPublication[]
+  auditLogs            AuditLog[]
+
+  @@map("admins")
+}
+
+model StudentAccount {
+  id                 Int       @id @default(autoincrement())
+  studentId          Int       @unique
+  passwordHash       String
+  mustChangePassword Boolean   @default(true)
+  tokenVersion       Int       @default(0) // raise it on password reset to invalidate old tokens
+  lastLoginAt        DateTime?
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_accounts")
+}
+
+// ======================================================
+// NOTICES
+// ======================================================
 
 model Notice {
   id            Int            @id @default(autoincrement())
@@ -78,47 +169,26 @@ model Notice {
 }
 
 // ======================================================
-// ENUMS
-// ======================================================
-
-enum ExamType {
-  REGULAR
-  BACKLOG
-}
-
-enum ResultStatus {
-  DRAFT
-  PUBLISHED
-}
-
-enum ResultAction {
-  CREATE
-  UPDATE
-  PUBLISH
-  UNPUBLISH
-  RECOGNIZE
-}
-
-// ======================================================
-// DEPARTMENT
+// DEPARTMENT / ACADEMIC YEAR / STUDENT
 // ======================================================
 
 model Department {
   id        Int      @id @default(autoincrement())
   code      String   @unique
   name      String   @unique
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  students  Student[]
-  curricula Curriculum[]
+  students        Student[]
+  curricula       Curriculum[]
+  exams           Exam[]
+  cohortCurricula CohortCurriculum[]
 
   @@map("departments")
 }
 
-// ======================================================
-// ACADEMIC YEAR / ADMISSION COHORT
-// ======================================================
-
+// An admission cohort, e.g. "2080"
 model AcademicYear {
   id        Int       @id @default(autoincrement())
   name      String    @unique
@@ -126,37 +196,39 @@ model AcademicYear {
   endDate   DateTime?
   createdAt DateTime  @default(now())
 
-  students Student[]
+  students        Student[]
+  cohortCurricula CohortCurriculum[]
 
   @@map("academic_years")
 }
 
-// ======================================================
-// STUDENT
-// ======================================================
-
 model Student {
-  id                 Int      @id @default(autoincrement())
-  registrationNumber String   @unique
+  id                 Int           @id @default(autoincrement())
+  registrationNumber String        @unique // case-insensitive uniqueness: see db_constraints.sql
   fullName           String
+  email              String?
+  phone              String?
   departmentId       Int
   admissionYearId    Int
   semester           Int
+  status             StudentStatus @default(ACTIVE)
   profileImageUrl    String?
   profileImageKey    String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-
-  examApplications ExamApplication[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   department    Department   @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   admissionYear AcademicYear @relation(fields: [admissionYearId], references: [id], onDelete: Restrict)
 
-  account        StudentAccount?
-  enrollments    ExamEnrollment[]
-  subjectRecords StudentSubjectRecord[]
+  account          StudentAccount?
+  examApplications ExamApplication[]
+  enrollments      ExamEnrollment[]
+  subjectRecords   StudentSubjectRecord[]
 
   @@index([departmentId, admissionYearId])
+  @@index([semester])
+  @@index([status])
+  @@map("students")
 }
 
 // ======================================================
@@ -168,38 +240,57 @@ model Curriculum {
   name         String
   version      String
   departmentId Int
+  isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  department Department          @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  subjects   CurriculumSubject[]
+  department      Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  subjects        CurriculumSubject[]
+  cohortCurricula CohortCurriculum[]
 
   @@unique([departmentId, name, version])
+  @@unique([id, departmentId]) // lets CohortCurriculum prove a curriculum belongs to the right department
   @@map("curricula")
 }
 
-// ======================================================
-// SUBJECT
-// ======================================================
+// Which curriculum applies to students of a department admitted in a given year
+model CohortCurriculum {
+  id             Int      @id @default(autoincrement())
+  departmentId   Int
+  academicYearId Int
+  curriculumId   Int
+  createdAt      DateTime @default(now())
+
+  department   Department   @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  // Composite key: the curriculum must belong to the SAME department.
+  // (If `prisma validate` objects to this overlap, use references: [id] and enforce it in code instead.)
+  curriculum Curriculum @relation(fields: [curriculumId, departmentId], references: [id, departmentId], onDelete: Restrict)
+
+  @@unique([departmentId, academicYearId])
+  @@index([curriculumId])
+  @@map("cohort_curricula")
+}
 
 model Subject {
   id        Int      @id @default(autoincrement())
-  code      String   @unique
+  code      String   @unique // normalised: upper-case, single spaces
   name      String
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  curricula      CurriculumSubject[]
-  components     SubjectComponent[]
-  results        Result[]
-  studentRecords StudentSubjectRecord[]
+  curricula             CurriculumSubject[]
+  components            SubjectComponent[]
+  results               Result[]
+  studentRecords        StudentSubjectRecord[]
+  examSchedules         ExamSchedule[]
+  applicationBackPapers ExamApplicationBackPaper[]
 
   @@map("subjects")
 }
 
-// ======================================================
-// SUBJECTS INCLUDED IN A CURRICULUM
-// ======================================================
-
+// A subject placed in a semester of a curriculum
 model CurriculumSubject {
   id           Int @id @default(autoincrement())
   curriculumId Int
@@ -213,202 +304,11 @@ model CurriculumSubject {
 
   @@unique([curriculumId, semester, subjectId])
   @@index([curriculumId, semester])
+  @@index([subjectId])
   @@map("curriculum_subjects")
 }
 
-// ======================================================
-// EXAMINATION PERIOD
-// ======================================================
-
-model ExamPeriod {
-  id        Int       @id @default(autoincrement())
-  name      String    @unique
-  startsAt  DateTime?
-  endsAt    DateTime?
-  createdAt DateTime  @default(now())
-
-  exams Exam[]
-
-  @@map("exam_periods")
-}
-
-// ======================================================
-// EXAMINATION
-// ======================================================
-
-model Exam {
-  id           Int      @id @default(autoincrement())
-  name         String
-  semester     Int
-  examType     ExamType
-  examPeriodId Int
-
-  fee          Decimal @db.Decimal(10, 2)
-  backPaperFee Decimal @db.Decimal(10, 2)
-
-  formOpensAt  DateTime
-  formClosesAt DateTime
-  examStartsAt DateTime
-
-  isPublished Boolean   @default(false)
-  publishedAt DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  examPeriod   ExamPeriod         @relation(fields: [examPeriodId], references: [id], onDelete: Restrict)
-  enrollments  ExamEnrollment[]
-  publication  ResultPublication?
-  applications ExamApplication[]
-
-  @@index([examPeriodId, semester, examType])
-  @@index([isPublished, formOpensAt])
-  @@map("exams")
-}
-
-// ======================================================
-// STUDENT EXAMINATION ENROLLMENT
-// ======================================================
-
-model ExamEnrollment {
-  id        Int      @id @default(autoincrement())
-  studentId Int
-  examId    Int
-  createdAt DateTime @default(now())
-
-  student Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  exam    Exam     @relation(fields: [examId], references: [id], onDelete: Restrict)
-  results Result[]
-
-  @@unique([studentId, examId])
-  @@index([examId])
-  @@map("exam_enrollments")
-}
-
-// ======================================================
-// RESULTS: ONE RECORD PER ENROLLED STUDENT AND SUBJECT
-// ======================================================
-
-enum ExamApplicationStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
-model ExamApplication {
-  id String @id @default(cuid())
-
-  studentId Int
-  examId    Int
-
-  phone      String
-  backPapers Json?
-
-  totalFee Decimal @db.Decimal(10, 2)
-
-  status       ExamApplicationStatus @default(PENDING)
-  remark       String?
-  symbolNumber String?
-
-  submittedAt DateTime  @default(now())
-  reviewedAt  DateTime?
-
-  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  exam    Exam    @relation(fields: [examId], references: [id], onDelete: Restrict)
-
-  payments Payment[]
-
-  @@unique([studentId, examId])
-  @@index([examId, status])
-  @@map("exam_applications")
-}
-
-model Result {
-  id           Int      @id @default(autoincrement())
-  enrollmentId Int
-  subjectId    Int
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  enrollment ExamEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
-  subject    Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-
-  components    ResultComponent[]
-  auditLogs     ResultAudit[]
-  recognizedFor StudentSubjectRecord? @relation("RecognizedResult")
-
-  @@unique([enrollmentId, subjectId])
-  @@index([subjectId])
-  @@map("results")
-}
-
-// ======================================================
-// EXAMINATION RESULT PUBLICATION
-// ONE PUBLICATION RECORD PER EXAM
-// ======================================================
-
-model ResultPublication {
-  id          Int          @id @default(autoincrement())
-  examId      Int          @unique
-  status      ResultStatus @default(DRAFT)
-  publishedAt DateTime?
-  publishedBy Int?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-
-  exam Exam @relation(fields: [examId], references: [id], onDelete: Restrict)
-
-  @@map("result_publications")
-}
-
-// ======================================================
-// RESULT CURRENTLY RECOGNIZED FOR GPA
-// HISTORY IS PRESERVED IN Result
-// ======================================================
-
-model StudentSubjectRecord {
-  id                 Int      @id @default(autoincrement())
-  studentId          Int
-  subjectId          Int
-  recognizedResultId Int      @unique
-  updatedAt          DateTime @updatedAt
-
-  student          Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  subject          Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-  recognizedResult Result  @relation("RecognizedResult", fields: [recognizedResultId], references: [id], onDelete: Restrict)
-
-  @@unique([studentId, subjectId])
-  @@map("student_subject_records")
-}
-
-// ======================================================
-// RESULT AUDIT HISTORY
-// ======================================================
-
-model ResultAudit {
-  id                Int  @id @default(autoincrement())
-  resultId          Int
-  resultComponentId Int?
-
-  action    ResultAction
-  oldMarks  Decimal?     @db.Decimal(6, 2)
-  newMarks  Decimal?     @db.Decimal(6, 2)
-  reason    String?
-  adminId   Int?
-  createdAt DateTime     @default(now())
-
-  result          Result           @relation(fields: [resultId], references: [id], onDelete: Restrict)
-  resultComponent ResultComponent? @relation(fields: [resultComponentId], references: [id], onDelete: Restrict)
-
-  @@index([resultId, createdAt])
-  @@map("result_audit")
-}
-
-enum SubjectComponentType {
-  THEORY
-  PRACTICAL
-}
-
+// The parts a subject has: theory and/or practical
 model SubjectComponent {
   id        Int                  @id @default(autoincrement())
   subjectId Int
@@ -427,8 +327,10 @@ model CurriculumSubjectComponent {
   componentId         Int
 
   creditHours Int
-  fullMarks   Decimal  @db.Decimal(6, 2)
-  passMarks   Decimal? @db.Decimal(6, 2)
+
+  // Unused: the college records grades, not marks. Kept optional so old data and tools still fit.
+  fullMarks Decimal? @db.Decimal(6, 2)
+  passMarks Decimal? @db.Decimal(6, 2)
 
   curriculumSubject CurriculumSubject @relation(fields: [curriculumSubjectId], references: [id], onDelete: Restrict)
   component         SubjectComponent  @relation(fields: [componentId], references: [id], onDelete: Restrict)
@@ -436,33 +338,201 @@ model CurriculumSubjectComponent {
   results ResultComponent[]
 
   @@unique([curriculumSubjectId, componentId])
+  @@index([componentId])
   @@map("curriculum_subject_components")
 }
 
-model GradeScale {
-  id            Int     @id @default(autoincrement())
-  grade         String  @unique
-  minPercentage Decimal @db.Decimal(5, 2)
-  maxPercentage Decimal @db.Decimal(5, 2)
-  gradeValue    Decimal @db.Decimal(4, 2)
+// ======================================================
+// GRADE SCALE (A+, A, B+ ... F)
+// ======================================================
 
-  createdAt DateTime @default(now())
+model GradeScale {
+  id            Int      @id @default(autoincrement())
+  grade         String   @unique
+  gradeValue    Decimal  @db.Decimal(4, 2)
+  isPass        Boolean  @default(true) // false for the failing grade (F)
+  sortOrder     Int      @default(0) // display order, best grade first
+  minPercentage Decimal? @db.Decimal(5, 2) // not used by the grade-entry screens
+  maxPercentage Decimal? @db.Decimal(5, 2)
+  createdAt     DateTime @default(now())
 
   @@map("grade_scales")
 }
 
-model ResultComponent {
-  id                           Int @id @default(autoincrement())
-  resultId                     Int
-  curriculumSubjectComponentId Int
+// ======================================================
+// EXAM PERIODS AND EXAMS
+// ======================================================
 
-  marksObtained Decimal? @db.Decimal(6, 2)
-  obtainedGrade String?
-  gradeValue    Decimal? @db.Decimal(4, 2)
-  gradePoint    Decimal? @db.Decimal(8, 2)
+model ExamPeriod {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  exams Exam[]
+
+  @@map("exam_periods")
+}
+
+model Exam {
+  id           Int      @id @default(autoincrement())
+  name         String
+  semester     Int
+  examType     ExamType
+  examPeriodId Int
+  departmentId Int
+
+  fee          Decimal @db.Decimal(10, 2)
+  backPaperFee Decimal @db.Decimal(10, 2)
+
+  formOpensAt  DateTime
+  formClosesAt DateTime
+  examStartsAt DateTime
+  center       String?
+
+  isPublished          Boolean   @default(false) // students can see the exam and its form
+  publishedAt          DateTime?
+  admitCardsReleasedAt DateTime? // null = admit cards not released
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  examPeriod   ExamPeriod         @relation(fields: [examPeriodId], references: [id], onDelete: Restrict)
+  department   Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  schedule     ExamSchedule[]
+  applications ExamApplication[]
+  enrollments  ExamEnrollment[]
+  publication  ResultPublication?
+
+  @@unique([examPeriodId, departmentId, semester, examType])
+  @@index([departmentId, semester])
+  @@index([isPublished, formOpensAt])
+  @@map("exams")
+}
+
+// The timetable: one row per subject of an exam (used by admit cards)
+model ExamSchedule {
+  id        Int      @id @default(autoincrement())
+  examId    Int
+  subjectId Int
+  startsAt  DateTime
+  endsAt    DateTime
+  room      String?
+
+  exam    Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@unique([examId, subjectId])
+  @@index([examId, startsAt])
+  @@map("exam_schedules")
+}
+
+// ======================================================
+// EXAM FORM (APPLICATION) AND ENROLLMENT
+// ======================================================
+
+model ExamApplication {
+  id String @id @default(cuid())
+
+  studentId Int
+  examId    Int
+  phone     String
+
+  // Fees are copied from the exam when the student applies, so a later fee change can't alter what they owe
+  baseFee          Decimal @db.Decimal(10, 2)
+  backPaperUnitFee Decimal @db.Decimal(10, 2)
+  totalFee         Decimal @db.Decimal(10, 2)
+
+  status       ExamApplicationStatus @default(PENDING)
+  remark       String? // shown to the student when rejected
+  submittedAt  DateTime              @default(now())
+  reviewedAt   DateTime?
+  reviewedById Int?
+  updatedAt    DateTime              @updatedAt
+
+  student    Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  exam       Exam    @relation(fields: [examId], references: [id], onDelete: Restrict)
+  reviewedBy Admin?  @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  backPapers ExamApplicationBackPaper[]
+  payments   Payment[]
+  enrollment ExamEnrollment?
+
+  @@unique([studentId, examId])
+  @@index([examId, status])
+  @@index([studentId])
+  @@map("exam_applications")
+}
+
+model ExamApplicationBackPaper {
+  id            Int    @id @default(autoincrement())
+  applicationId String
+  subjectId     Int
+
+  application ExamApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  subject     Subject         @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@unique([applicationId, subjectId])
+  @@map("exam_application_back_papers")
+}
+
+// Created when an application is approved (and paid)
+model ExamEnrollment {
+  id            Int      @id @default(autoincrement())
+  studentId     Int
+  examId        Int
+  applicationId String?  @unique
+  symbolNumber  String?
+  createdAt     DateTime @default(now())
+
+  student     Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  exam        Exam             @relation(fields: [examId], references: [id], onDelete: Restrict)
+  application ExamApplication? @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  results     Result[]
+
+  @@unique([studentId, examId])
+  @@unique([examId, symbolNumber]) // two students can never share a symbol number in an exam
+  @@index([examId])
+  @@index([studentId])
+  @@map("exam_enrollments")
+}
+
+// ======================================================
+// RESULTS (GRADES)
+// ======================================================
+
+// One row per enrolled student and subject
+model Result {
+  id           Int      @id @default(autoincrement())
+  enrollmentId Int
+  subjectId    Int
+  finalGrade   String? // typed by the admin; this is the grade that counts for GPA
+  gradeValue   Decimal? @db.Decimal(4, 2) // looked up from GradeScale when the final grade is saved
+  gradePoint   Decimal? @db.Decimal(8, 2) // gradeValue x credit hours of the subject
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  enrollment ExamEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  subject    Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  components    ResultComponent[]
+  auditLogs     ResultAudit[]
+  recognizedFor StudentSubjectRecord? @relation("RecognizedResult")
+
+  @@unique([enrollmentId, subjectId])
+  @@index([subjectId])
+  @@map("results")
+}
+
+// The theory / practical grade of a subject (informational)
+model ResultComponent {
+  id                           Int      @id @default(autoincrement())
+  resultId                     Int
+  curriculumSubjectComponentId Int
+  obtainedGrade                String?
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
 
   result                     Result                     @relation(fields: [resultId], references: [id], onDelete: Restrict)
   curriculumSubjectComponent CurriculumSubjectComponent @relation(fields: [curriculumSubjectComponentId], references: [id], onDelete: Restrict)
@@ -473,19 +543,62 @@ model ResultComponent {
   @@map("result_components")
 }
 
-enum PaymentStatus {
-  PENDING
-  COMPLETE
-  FAILED
-  CANCELED
-  REFUNDED
-  PARTIAL_REFUND
-  REVIEW_REQUIRED
+// One publication record per exam
+model ResultPublication {
+  id            Int          @id @default(autoincrement())
+  examId        Int          @unique
+  status        ResultStatus @default(DRAFT)
+  publishedAt   DateTime?
+  publishedById Int?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  exam        Exam   @relation(fields: [examId], references: [id], onDelete: Restrict)
+  publishedBy Admin? @relation(fields: [publishedById], references: [id], onDelete: SetNull)
+
+  @@map("result_publications")
 }
 
-enum PaymentGateway {
-  ESEWA
+// The result currently counted for a student's GPA (older attempts stay in Result)
+model StudentSubjectRecord {
+  id                 Int      @id @default(autoincrement())
+  studentId          Int
+  subjectId          Int
+  recognizedResultId Int      @unique
+  updatedAt          DateTime @updatedAt
+
+  student          Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  subject          Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  recognizedResult Result  @relation("RecognizedResult", fields: [recognizedResultId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, subjectId])
+  @@map("student_subject_records")
 }
+
+// Append-only history of every grade change
+model ResultAudit {
+  id                Int          @id @default(autoincrement())
+  resultId          Int
+  resultComponentId Int?
+  action            ResultAction
+  field             ResultField?
+  oldGrade          String?
+  newGrade          String?
+  reason            String?
+  adminId           Int?
+  createdAt         DateTime     @default(now())
+
+  result          Result           @relation(fields: [resultId], references: [id], onDelete: Restrict)
+  resultComponent ResultComponent? @relation(fields: [resultComponentId], references: [id], onDelete: Restrict)
+  admin           Admin?           @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([resultId, createdAt])
+  @@map("result_audits")
+}
+
+// ======================================================
+// PAYMENTS
+// ======================================================
 
 model Payment {
   id String @id @default(cuid())
@@ -493,24 +606,58 @@ model Payment {
   applicationId String
   application   ExamApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
 
-  amount   Decimal @db.Decimal(10, 2)
-  currency String  @default("NPR")
+  amount         Decimal  @db.Decimal(10, 2)
+  refundedAmount Decimal? @db.Decimal(10, 2)
+  currency       String   @default("NPR")
 
   gateway PaymentGateway @default(ESEWA)
   status  PaymentStatus  @default(PENDING)
 
-  transactionUuid String  @unique
-  transactionCode String?
+  transactionUuid String  @unique // we generate it for every payment, including cash ones
+  transactionCode String? // the gateway's own transaction code
   referenceId     String?
-  productCode     String
+  productCode     String? // eSewa merchant code (empty for cash and bank)
+  receiptNumber   String? @unique
 
+  rawResponse   Json? // the gateway's full reply, kept for disputes
   failureReason String?
   verifiedAt    DateTime?
+
+  // Counter payments: who recorded it and a note such as the receipt book number
+  recordedById Int?
+  recordedBy   Admin? @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  note         String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([applicationId])
   @@index([status])
+  @@index([transactionCode])
+  @@index([createdAt])
   @@map("payments")
+}
+
+// ======================================================
+// GENERAL ADMIN AUDIT LOG
+// (password resets, manual payments, releasing admit cards, ...)
+// ======================================================
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  adminId   Int?
+  action    String // e.g. "STUDENT_PASSWORD_RESET"
+  entity    String // e.g. "Student"
+  entityId  String
+  before    Json?
+  after     Json?
+  reason    String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  admin Admin? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([adminId, createdAt])
+  @@map("audit_logs")
 }
