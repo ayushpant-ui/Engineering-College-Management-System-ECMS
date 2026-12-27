@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { PrismaModule } from "@/prisma/prisma.module";
+import { PrismaModule } from "../../prisma/prisma.module";
 import { AdminAuthModule } from "@/adminauth/adminauth.module"; // must export AdminGuard + JwtModule
 import { CurriculaController } from "./curricula.controller";
 import { CurriculaService } from "./curricula.service";
