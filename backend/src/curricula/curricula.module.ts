@@ -6,8 +6,8 @@ import { CurriculaService } from "./curricula.service";
 import { CurriculumSubjectsController } from "./curriculum-subjects.controller";
 import { AcademicYearsController, DepartmentsController } from "./lookups.controller";
 import { LookupsService } from "./lookups.service";
-import { SubjectsController } from "./subjects.controller";
-import { SubjectsService } from "./subjects.service";
+import { SubjectsController } from "../subjects/subjects.controller";
+import { SubjectsService } from "../subjects/subjects.service";
 
 @Module({
   imports: [PrismaModule, AdminAuthModule],
@@ -22,4 +22,5 @@ import { SubjectsService } from "./subjects.service";
   // Exams, admit cards and results inject CurriculaService to find a student's semester subjects
   exports: [CurriculaService, SubjectsService],
 })
+
 export class CurriculumModule {}

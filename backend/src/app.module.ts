@@ -15,7 +15,7 @@ import { StudentsModule } from './students/students.module';
 import { CloudinaryModule } from './cloudinary/cloudinary.module';
 import { DepartmentsModule } from './departments/departments.module';
 import { AcademicYearsModule } from './academic-years/academic-years.module';
-import { CurriculaModule } from './curricula/curricula.module';
+import { CurriculumModule } from './curricula/curricula.module';
 import { SubjectsModule } from './subjects/subjects.module';
 import { ExamsModule } from './exams/exams.module';
 import { ResultsModule } from './results/results.module';
@@ -44,7 +44,7 @@ import { PaymentsModule } from './payments/payments.module';
     CloudinaryModule,
     DepartmentsModule,
     AcademicYearsModule,
-    CurriculaModule,
+    CurriculumModule,
     SubjectsModule,
     ExamsModule,
     ResultsModule,

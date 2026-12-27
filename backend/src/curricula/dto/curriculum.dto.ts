@@ -11,7 +11,7 @@ import {
   MinLength,
   ValidateNested,
 } from "class-validator";
-import { COMPONENT_TYPES, MAX_SEMESTER, MIN_SEMESTER, type ComponentType } from "../curriculum.constants";
+import { COMPONENT_TYPES, MAX_SEMESTER, MIN_SEMESTER, type ComponentType } from "./curriculum.constants";
 
 export class UpdateCurriculumDto {
   @IsString()

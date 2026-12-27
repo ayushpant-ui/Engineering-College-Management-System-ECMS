@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
-import { PrismaService } from "@/prisma/prisma.service";
-import { ComponentType, isUniqueViolation, typeLabel } from "./curriculum.constants";
+import { PrismaService } from "../../prisma/prisma.service";
+import { ComponentType, isUniqueViolation, typeLabel } from "./dto/curriculum.constants";
 import { AssignCohortCurriculumDto } from "./dto/cohort.dto";
 import {
   AddCurriculumSubjectDto,
