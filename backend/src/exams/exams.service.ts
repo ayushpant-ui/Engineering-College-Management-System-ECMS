@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
-import { describeDate, parseDateTime, parseEnd, parseStart } from "./exam-dates";
+import { describeDate, parseDateTime, parseEnd, parseStart } from "./dto/exam-dates";
 import { CreateExamDto, UpdateExamDto } from "./dto/exam.dto";
 import { ListExamsQueryDto } from "./dto/list-exams.query";
 import { SetScheduleDto } from "./dto/schedule.dto";
-import { getFormWindow, isUniqueViolation } from "./exams.constants";
+import { getFormWindow, isUniqueViolation } from "./dto/exams.constants";
 
 // ── Shapes the screens expect ──
 

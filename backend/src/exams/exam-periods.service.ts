@@ -1,8 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
-import { parseEnd, parseStart } from "./exam-dates";
+import { parseEnd, parseStart } from "./dto/exam-dates";
 import { ExamPeriodDto } from "./dto/exam-period.dto";
-import { isUniqueViolation } from "./exams.constants";
+import { isUniqueViolation } from "./dto/exams.constants";
 
 @Injectable()
 export class ExamPeriodsService {
