@@ -1,25 +1,17 @@
-import { Module } from '@nestjs/common';
-
-import { AdminExamsController } from './controllers/admin-exams.controller';
-import { StudentExamsController } from './controllers/student-exams.controller';
-import { ExamApplicationsController } from './controllers/exam-applications.controller';
-
-import { ExamsService } from './services/exams.service';
-import { ExamApplicationsService } from './services/exam-applications.service';
+import { Module } from "@nestjs/common";
+import { PrismaModule } from "../../prisma/prisma.module";
+import { AdminAuthModule } from "@/adminauth/adminauth.module"; // must export AdminGuard + JwtModule
+import { ExamPeriodsController } from "./exam-periods.controller";
+import { ExamPeriodsService } from "./exam-periods.service";
+import { ExamsController } from "./exams.controller";
+import { ExamsService } from "./exams.service";
+import { StudentExamsController } from "./student-exams.controller";
 
 @Module({
-  controllers: [
-    AdminExamsController,
-    StudentExamsController,
-    ExamApplicationsController,
-  ],
-  providers: [
-    ExamsService,
-    ExamApplicationsService,
-  ],
-  exports: [
-    ExamsService,
-    ExamApplicationsService,
-  ],
+  imports: [PrismaModule, AdminAuthModule],
+  controllers: [ExamPeriodsController, ExamsController, StudentExamsController],
+  providers: [ExamPeriodsService, ExamsService],
+  // The exam applications module (next) uses ExamsService to check an exam's form window and fees
+  exports: [ExamsService],
 })
 export class ExamsModule {}
