@@ -1,13 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bot, X } from "lucide-react";
-import ChatWidgetHeader from "./ChatWidgetHeader";
-import QuickActionChips from "./QuickActionChips";
+import { AlertCircle, Bot, Sparkles, X } from "lucide-react";
+import Sidebar from "./Sidebar";
+import ChatHeader from "./ChatHeader";
+import QuickActions from "./QuickActions";
 import MessageBubble from "./MessageBubble";
 import ChatInput from "./ChatInput";
-import { ChatMessage } from "@/types/chat";
-import { QUICK_ACTIONS, getMockReply } from "@/data/mockChatData";
+import { ChatMessage, ChatSession } from "@/types/chat";
+import { QUICK_ACTIONS } from "@/data/mockChatData";
+import {
+  fetchChatSessions,
+  fetchSessionMessages,
+  sendChatMessage,
+} from "@/lib/aiApi";
 
 function formatTime(): string {
   return new Date().toLocaleTimeString([], {
@@ -18,96 +24,231 @@ function formatTime(): string {
 
 export default function FloatingChatbot() {
   const [isOpen, setIsOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string>("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+
   const [isLoading, setIsLoading] = useState(false);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  // Auto-scroll to latest message
   useEffect(() => {
     if (isOpen) {
       bottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, isLoading, isOpen]);
 
-  const handleNewChat = () => {
-    setMessages([]);
-    setIsLoading(false);
+  // Lock background scroll + Escape key to close
+  useEffect(() => {
+    if (!isOpen) return;
+
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  // Load chat sessions from backend when user opens the assistant
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let isMounted = true;
+    const loadSessions = async () => {
+      try {
+        setError(null);
+        const data = await fetchChatSessions();
+        if (isMounted) setSessions(data);
+      } catch (err) {
+        if (isMounted) {
+          setError(
+            err instanceof Error ? err.message : "Could not load chat history."
+          );
+        }
+      }
+    };
+
+    loadSessions();
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen]);
+
+  const handleSelectSession = async (sessionId: string) => {
+    setActiveSessionId(sessionId);
+    setSidebarOpen(false);
+    setError(null);
+    setIsHistoryLoading(true);
+
+    try {
+      const history = await fetchSessionMessages(sessionId);
+      setMessages(history);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not load messages."
+      );
+    } finally {
+      setIsHistoryLoading(false);
+    }
   };
 
-  const handleSendMessage = (text: string) => {
-    const userMessage: ChatMessage = {
-      id: `u-${Date.now()}`,
+  const handleNewChat = () => {
+    setActiveSessionId("");
+    setMessages([]);
+    setError(null);
+    setSidebarOpen(false);
+  };
+
+  const handleSendMessage = async (text: string) => {
+    setError(null);
+
+    // Optimistic UI: show the user's message immediately
+    const tempUserMessage: ChatMessage = {
+      id: `temp-${Date.now()}`,
       role: "user",
       content: text,
       timestamp: formatTime(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev) => [...prev, tempUserMessage]);
     setIsLoading(true);
 
-    // Replace with your real backend fetch() later
-    setTimeout(() => {
-      const botMessage: ChatMessage = {
-        id: `a-${Date.now()}`,
-        role: "assistant",
-        content: getMockReply(text),
-        timestamp: formatTime(),
-      };
-      setMessages((prev) => [...prev, botMessage]);
+    try {
+      const response = await sendChatMessage({
+        sessionId: activeSessionId || undefined,
+        message: text,
+      });
+
+      // If this was a brand new chat, save the new session ID and add it to the sidebar
+      if (!activeSessionId && response.sessionId) {
+        setActiveSessionId(response.sessionId);
+        setSessions((prev) => [
+          {
+            id: response.sessionId,
+            title: response.sessionTitle || text.slice(0, 32),
+            updatedAt: "Just now",
+          },
+          ...prev,
+        ]);
+      }
+
+      setMessages((prev) => [...prev, response.reply]);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to get a response from the AI server."
+      );
+    } finally {
       setIsLoading(false);
-    }, 600);
+    }
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
-      {/* Floating Chat Panel */}
-      {isOpen && (
-        <div className="flex h-[520px] max-h-[80vh] w-[calc(100vw-2.5rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl">
-          <ChatWidgetHeader
-            onNewChat={handleNewChat}
-            onClose={() => setIsOpen(false)}
+    <>
+      {/* Animated Floating Logo Button */}
+      {!isOpen && (
+        <div className="fixed bottom-6 right-6 z-40">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 animate-ping rounded-full bg-primary/40"
           />
 
-          {/* Scrollable Messages */}
-          <div className="flex-1 overflow-y-auto px-3 py-4">
-            <div className="flex flex-col gap-3">
-              {messages.length === 0 ? (
-                <QuickActionChips
-                  actions={QUICK_ACTIONS}
-                  onSelect={handleSendMessage}
-                />
-              ) : (
-                messages.map((msg) => (
-                  <MessageBubble key={msg.id} message={msg} />
-                ))
-              )}
-
-              {isLoading && (
-                <div className="flex items-center gap-2 px-1 text-xs text-slate-500">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-slate-400" />
-                  Thinking...
-                </div>
-              )}
-              <div ref={bottomRef} />
-            </div>
-          </div>
-
-          <ChatInput onSend={handleSendMessage} disabled={isLoading} />
+          <button
+            onClick={() => setIsOpen(true)}
+            aria-label="Open AI Assistant"
+            className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-2 ring-background transition duration-300 hover:scale-110 focus:outline-none focus:ring-4 focus:ring-ring/50"
+          >
+            <Bot className="h-7 w-7 transition-transform duration-300 group-hover:rotate-12" />
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-slate-900 ring-2 ring-background">
+              <Sparkles className="h-3 w-3 animate-pulse" />
+            </span>
+          </button>
         </div>
       )}
 
-      {/* Bottom-Right Floating Logo Button */}
-      <button
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg transition hover:scale-105 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
-        aria-label={isOpen ? "Close AI Assistant" : "Open AI Assistant"}
-      >
-        {isOpen ? (
-          <X className="h-6 w-6" />
-        ) : (
-          <Bot className="h-7 w-7" />
-        )}
-      </button>
-    </div>
+      {/* Full-Screen AI Assistant Overlay */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-50 flex h-dvh w-screen overflow-hidden bg-background text-foreground"
+          role="dialog"
+          aria-modal="true"
+          aria-label="ECMS AI Assistant"
+        >
+          <Sidebar
+            sessions={sessions}
+            activeSessionId={activeSessionId}
+            isOpen={sidebarOpen}
+            onSelectSession={handleSelectSession}
+            onNewChat={handleNewChat}
+            onClose={() => setSidebarOpen(false)}
+          />
+
+          <main className="relative flex flex-1 flex-col overflow-hidden bg-secondary">
+            {/* Header with Close Button */}
+            <div className="flex items-center justify-between border-b border-border bg-card pr-3 md:pr-5">
+              <div className="flex-1">
+                <ChatHeader onOpenSidebar={() => setSidebarOpen(true)} />
+              </div>
+              <button
+                onClick={() => setIsOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                title="Close (Esc)"
+                aria-label="Close AI Assistant"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Scrollable Messages */}
+            <div className="flex-1 overflow-y-auto px-4 py-6 md:px-6">
+              <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+                {error && (
+                  <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                {isHistoryLoading ? (
+                  <div className="py-12 text-center text-sm text-muted-foreground">
+                    Loading conversation...
+                  </div>
+                ) : messages.length === 0 ? (
+                  <QuickActions
+                    actions={QUICK_ACTIONS}
+                    onSelect={handleSendMessage}
+                  />
+                ) : (
+                  messages.map((msg) => (
+                    <MessageBubble key={msg.id} message={msg} />
+                  ))
+                )}
+
+                {isLoading && (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+                    Thinking...
+                  </div>
+                )}
+                <div ref={bottomRef} />
+              </div>
+            </div>
+
+            <ChatInput onSend={handleSendMessage} disabled={isLoading} />
+          </main>
+        </div>
+      )}
+    </>
   );
 }
