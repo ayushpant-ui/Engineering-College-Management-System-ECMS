@@ -20,6 +20,7 @@ import { SubjectsModule } from './subjects/subjects.module';
 import { ExamsModule } from './exams/exams.module';
 import { ResultsModule } from './results/results.module';
 import { PaymentsModule } from './payments/payments.module';
+import { ExamApplicationsModule } from './exam-applications/exam-applications.module';
 
 
 @Module({
@@ -49,6 +50,7 @@ import { PaymentsModule } from './payments/payments.module';
     ExamsModule,
     ResultsModule,
     PaymentsModule,
+    ExamApplicationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
