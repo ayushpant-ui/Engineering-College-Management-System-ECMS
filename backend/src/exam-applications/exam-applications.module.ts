@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { AdminAuthModule } from "@/adminauth/adminauth.module"; // must export AdminGuard + JwtModule
-import { CurriculumModule } from "@/curriculum/curriculum.module";
-import { PrismaModule } from "@/prisma/prisma.module";
+import { CurriculumModule } from "@/curricula/curricula.module";
+import { PrismaModule } from "../../prisma/prisma.module";
 import { AdminApplicationsController } from "./admin-applications.controller";
 import { ApplicationReviewService } from "./application-review.service";
 import { ApplicationsService } from "./applications.service";

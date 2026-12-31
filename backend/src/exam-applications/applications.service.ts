@@ -1,8 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import { CurriculaService } from "@/curriculum/curricula.service";
-import { describeDate } from "@/exams/exam-dates";
-import { getFormWindow, isUniqueViolation } from "@/exams/exams.constants";
-import { PrismaService } from "@/prisma/prisma.service";
+import { CurriculaService } from "@/curricula/curricula.service";
+import { describeDate } from "@/exams/dto/exam-dates";
+import { getFormWindow, isUniqueViolation } from "@/exams/dto/exams.constants";
+import { PrismaService } from "../../prisma/prisma.service";
 import { roundMoney } from "./applications.constants";
 import { applicationInclude, toStudentView } from "./application.views";
 import { SubmitApplicationDto, UpdateApplicationDto } from "./dto/application.dto";

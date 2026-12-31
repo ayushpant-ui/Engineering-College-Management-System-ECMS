@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { getFormWindow } from "@/exams/exams.constants";
+import { getFormWindow } from "@/exams/dto/exams.constants";
 import { paymentState } from "./applications.constants";
 
 export const applicationInclude = {

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
-import { CurriculaService } from "@/curriculum/curricula.service";
-import { isUniqueViolation } from "@/exams/exams.constants";
+import { CurriculaService } from "@/curricula/curricula.service";
+import { isUniqueViolation } from "@/exams/dto/exams.constants";
 import { PrismaService } from "../../prisma/prisma.service";
 import { formatSymbolNumber, symbolSequence } from "./applications.constants";
 
